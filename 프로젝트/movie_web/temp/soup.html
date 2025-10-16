@@ -1,0 +1,133 @@
+<div class="py-5">
+  <h1 class="text-center mb-5">{{title}}</h1>
+
+  <div class="row">
+    <div class="col-12 col-md-6 col-lg-4">
+      <form name="frm" autocomplete="off">
+        <div class="input-group">
+          <input name="title" id="movie_input" placeholder="영화제목" class="form-control">
+          <button class="btn btn-danger">감독/배우/장르 추천</button>
+        </div>
+        <select id="movie_list" class="form-select mt-1" size="5" style="display:none;"></select>
+      </form>
+    </div>
+  </div>
+
+  <hr>
+  <div id="result" class="row"></div>
+
+  {% raw %}
+  <script id="temp_result" type="text/x-handlebars-template">
+    {{#each .}}
+      <div class='col-6 col-md-3 col-lg-2 mb-3'>
+        <div class="card shadow-sm h-100">
+          <div class="card-body p-2 text-center">
+            <img 
+              src='{{poster}}' 
+              width="100%" 
+              overview="{{overview}}" 
+              title="{{title}}" 
+              class="img-fluid rounded"
+              style="cursor:pointer">
+          </div>
+          <div class="card-footer text-center text-truncate fw-bold">
+            {{title}}
+          </div>
+        </div>
+      </div>
+    {{/each}}
+  </script>
+  {% endraw %}
+
+  {% include 'modal.html' %}
+</div>
+
+<script>
+$(function(){
+
+  // =====================
+  // 1️⃣ 자동완성 기능
+  // =====================
+  $("#movie_input").on("input", function(){
+    let query = $(this).val().trim();
+    if(query === ""){
+      $("#movie_list").hide().empty();
+      return;
+    }
+
+    $.ajax({
+      url: "/autocomplete",
+      data: { q: query },
+      success: function(data){
+        $("#movie_list").empty();
+        if(data.length > 0){
+          data.forEach(function(title){
+            $("#movie_list").append(`<option value="${title}">${title}</option>`);
+          });
+          $("#movie_list").show();
+        } else {
+          $("#movie_list").hide();
+        }
+      }
+    });
+  });
+
+  // 드롭다운 선택 시 input에 반영
+  $("#movie_list").on("change", function(){
+    $("#movie_input").val($(this).val());
+    $("#movie_list").hide();
+  });
+
+  // =====================
+  // 2️⃣ 추천 영화 검색
+  // =====================
+  $(frm).on("submit", function(e){
+    e.preventDefault();
+    const title = $("#movie_input").val().trim();
+    if(title === ""){
+      alert("영화 제목을 입력하세요.");
+      return;
+    }
+
+    $.ajax({
+      type: "get",
+      url: "/soup/data",
+      data: { title },
+      success: function(data){
+        if(data.error){
+          $("#result").html(`<div class='alert alert-warning'>${data.error}</div>`);
+          return;
+        }
+        const temp = Handlebars.compile($("#temp_result").html());
+        $("#result").html(temp(data));
+      },
+      error: function(xhr){
+        $("#result").html(`<div class='alert alert-danger'>추천 데이터를 불러오는 중 오류가 발생했습니다.</div>`);
+      }
+    });
+  });
+
+  // =====================
+  // 3️⃣ 카드 클릭 → 모달
+  // =====================
+  $("#result").on("click", "img", function(){
+    const src = $(this).attr("src");
+    const overview = $(this).attr("overview");
+    const title = $(this).attr("title");
+
+    $("#overview").modal("show");
+    $("#overview .modal-title").html(title);
+
+    let html = `
+      <div class="text-center mb-3">
+        <img src="${src}" width="200px" class="rounded shadow-sm">
+      </div>
+      <hr>
+      <div style="white-space:pre-line">${overview}</div>
+    `;
+    $("#overview .modal-body").html(html);
+  });
+
+});
+</script>
+

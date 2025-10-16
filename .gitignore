@@ -1,0 +1,4 @@
+**/data/
+*.pickle
+**/myenv/
+**/03.이메일/account.py
